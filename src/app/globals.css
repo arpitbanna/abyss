@@ -1,0 +1,122 @@
+@import "tailwindcss" source("../");
+
+@theme inline {
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: var(--font-pixel), "Silkscreen", monospace;
+  --font-mono-retro: var(--font-mono-retro), "Space Mono", monospace;
+
+  --color-navy-deep: #061436;
+  --color-navy-panel: #0a1f48;
+  --color-navy-border: #1e4278;
+  --color-sky-top: #0b2259;
+  --color-sky-mid: #1a54a1;
+  --color-sky-horizon: #3aa3d4;
+  --color-lime-cta: #b5ec6e;
+  --color-lime-hover: #c5f483;
+  --color-cream-title: #f5f4e6;
+  --color-cyan-glow: #7dd3fc;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #061436;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #061436;
+  }
+}
+
+/* Signature sky gradient echoing the retro twilight horizon */
+.sky-gradient {
+  background: linear-gradient(
+    180deg,
+    #0b2154 0%,
+    #113174 20%,
+    #174492 42%,
+    #1f5fa9 62%,
+    #2d82bf 80%,
+    #45a8d4 94%,
+    #52b6dd 100%
+  );
+}
+
+/* Crisp retro pixel shadow for the main hero heading */
+.pixel-heading-shadow {
+  text-shadow:
+    5px 5px 0px #0a1d44,
+    0px 6px 24px rgba(6, 20, 54, 0.35);
+}
+
+@media (max-width: 640px) {
+  .pixel-heading-shadow {
+    text-shadow:
+      3px 3px 0px #0a1d44,
+      0px 4px 16px rgba(6, 20, 54, 0.35);
+  }
+}
+
+/* Pixel-beveled corners for the statistics panel */
+.pixel-panel-clip {
+  clip-path: polygon(
+    12px 0%,
+    calc(100% - 12px) 0%,
+    100% 12px,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0% calc(100% - 12px),
+    0% 12px
+  );
+}
+
+/* Hard pixel offset shadows */
+.pixel-shadow-lime {
+  box-shadow:
+    0 5px 0 #07193a,
+    0 0 28px rgba(181, 236, 110, 0.34);
+}
+
+.pixel-shadow-lime:hover {
+  box-shadow:
+    0 7px 0 #07193a,
+    0 0 44px rgba(181, 236, 110, 0.52);
+}
+
+.pixel-shadow-dark {
+  box-shadow: 0 4px 0 #07193a;
+}
+
+.pixel-shadow-sm {
+  box-shadow: 0 3px 0 #07193a;
+}
+
+/* Subtle moon glow */
+.moon-glow {
+  box-shadow:
+    0 0 45px 12px rgba(231, 247, 173, 0.42),
+    0 0 95px 28px rgba(173, 230, 170, 0.18);
+}
+
+/* Subtle pixel star twinkle */
+@keyframes pixelTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.animate-twinkle {
+  animation: pixelTwinkle var(--twinkle-duration, 3.6s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+/* Crisp SVG rendering for pixel art */
+.crisp-pixels {
+  shape-rendering: crispEdges;
+}

@@ -1,0 +1,32 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# env
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Oversized raw source assets (>100MB GitHub limit / exact duplicates of public/assets/)
+# Optimized runtime copies live in public/assets/models/vecna.glb and public/assets/audio/running-up-that-hill.mp3
+/Vecna.glb
+/Kate Bush - Running Up That Hill - Official Music Video.mp3

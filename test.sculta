@@ -1,0 +1,2 @@
+pillar = box(2, 2, 8)
+  | bevel(vertical, 0.2)
