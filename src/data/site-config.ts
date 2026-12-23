@@ -26,7 +26,7 @@ export const SITE_CONFIG = {
     secondaryCta: "STUDENT HUB",
   },
   toast: {
-    comingSoonMessage: "Coming Soon — We're working on something exciting!",
+    comingSoonMessage: "Bro, just try the Clubs buttons.",
     durationMs: 3200,
   },
   navItems: [

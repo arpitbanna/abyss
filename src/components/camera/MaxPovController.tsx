@@ -47,6 +47,7 @@ export function MaxPovController() {
   const rightVec = useRef(new THREE.Vector3());
   const moveVec = useRef(new THREE.Vector3());
 
+  const isWorldReady = useAbyssStore((s) => s.isWorldReady);
   const isStoryAuto = useAbyssStore((s) => s.isStoryAuto);
   const isRunning = useAbyssStore((s) => s.isRunning);
   const lookTargetRequest = useAbyssStore((s) => s.lookTargetRequest);
@@ -79,7 +80,7 @@ export function MaxPovController() {
     return () => window.removeEventListener("abyss-virtual-key", onVirtualKey);
   }, []);
 
-  // Story intro sequence
+  // Story intro sequence — waits STRICTLY until `isWorldReady` so story never plays behind the loading screen!
   useEffect(() => {
     tlRef.current?.kill();
 
@@ -89,6 +90,8 @@ export function MaxPovController() {
     pitchRef.current = -0.16;
     camera.position.copy(posRef.current);
     applyEuler();
+
+    if (!isWorldReady) return;
 
     setChapter("waking");
     setStoryAuto(true);
@@ -125,9 +128,10 @@ export function MaxPovController() {
     tlRef.current = tl;
     return () => {
       tl.kill();
+      gsap.killTweensOf(view);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replayNonce]);
+  }, [isWorldReady, replayNonce]);
 
   // Skip to interactive explore mode facing Vecna
   useEffect(() => {
@@ -232,9 +236,16 @@ export function MaxPovController() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl.domElement, isStoryAuto]);
 
-  // Free 6-direction movement + auto-run toward white cloud exit + real 3D cloud-touch detection
+  // Cleanup any active camera tweens on unmount when leaving screen
+  useEffect(() => {
+    return () => {
+      tlRef.current?.kill();
+    };
+  }, []);
+
+  // Frame update: free 6-direction movement + auto-run toward white cloud exit + real 3D cloud-touch detection
   useFrame((_, rawDelta) => {
-    if (isStoryAuto || escaped) return;
+    if (!isWorldReady || isStoryAuto || escaped) return;
     const dt = Math.min(rawDelta, 0.05);
     const k = keysRef.current;
 

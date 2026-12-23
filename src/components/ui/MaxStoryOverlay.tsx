@@ -63,6 +63,7 @@ function PadButton({
 }
 
 export function MaxStoryOverlay() {
+  const isWorldReady = useAbyssStore((s) => s.isWorldReady);
   const chapter = useAbyssStore((s) => s.chapter);
   const isStoryAuto = useAbyssStore((s) => s.isStoryAuto);
   const isRunning = useAbyssStore((s) => s.isRunning);
@@ -82,6 +83,9 @@ export function MaxStoryOverlay() {
 
   const isWaking = chapter === "waking" && isStoryAuto;
   const volPercent = Math.round(18 + Math.pow(Math.max(0, Math.min(1, runProgress)), 1.25) * 82);
+
+  // Never display story subtitles or world HUD until Vecna & the 3D scene have fully loaded
+  if (!isWorldReady) return null;
 
   return (
     <>
@@ -213,15 +217,15 @@ export function MaxStoryOverlay() {
         )}
       </AnimatePresence>
 
-      {/* Skip Story button while auto sequence plays */}
+      {/* Skip button always visible while a story or intro animation is playing */}
       {isStoryAuto && !escaped && (
-        <div className="fixed bottom-6 right-6 z-30">
+        <div className="fixed bottom-6 right-6 z-40">
           <button
             type="button"
             onClick={triggerSkipToRun}
-            className="inline-flex items-center gap-2 border border-[#c9762e]/70 bg-[#140703]/85 px-4 py-2 font-[family-name:var(--font-mono-retro)] text-[10px] tracking-[0.2em] text-[#ffe1be] backdrop-blur-sm hover:border-[#ff9d3b] cursor-pointer"
+            className="inline-flex items-center gap-2 border border-[#ffad59]/85 bg-[#240d04]/90 px-5 py-2.5 font-[family-name:var(--font-mono-retro)] text-[11px] font-bold tracking-[0.2em] text-[#fff0d9] shadow-[0_0_20px_rgba(255,140,42,0.3)] backdrop-blur-sm transition-colors hover:border-white hover:bg-[#471b08] cursor-pointer"
           >
-            <span>EXPLORE / RUN</span>
+            <span>SKIP</span>
             <SkipForward className="h-3.5 w-3.5" />
           </button>
         </div>

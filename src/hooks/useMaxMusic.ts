@@ -6,17 +6,16 @@ import { useAbyssStore } from "@/store/abyssStore";
 const CUSTOM_TRACK_URL = "/assets/audio/running-up-that-hill.mp3";
 
 /**
- * Plays Kate Bush's "Running Up That Hill" directly from the user's local file
- * copied to `public/assets/audio/running-up-that-hill.mp3`.
+ * Plays Kate Bush's "Running Up That Hill" from `public/assets/audio/running-up-that-hill.mp3`.
  *
- * Volume scales dynamically with Max's REAL 3D proximity (`runProgress` 0 -> 1)
- * to the glowing White Cloud Exit Portal:
- * - Far away near Vecna: faint, eerie echo echoing through the Abyss (~14% volume)
- * - Moving closer to the white clouds: swells dramatically louder up to 100%!
- *
- * Falls back gracefully to Web Audio atmospheric synth if the MP3 fails to load.
+ * Guarantees:
+ * - Waits until `isWorldReady` so music never plays awkwardly over the loading screen.
+ * - Volume scales dynamically with real 3D proximity to the white exit clouds (18% -> 100%).
+ * - Immediately pauses, resets `currentTime = 0`, and releases audio when leaving the route,
+ *   switching screens, closing the page, or backgrounding the tab!
  */
 export function useMaxMusic() {
+  const isWorldReady = useAbyssStore((s) => s.isWorldReady);
   const audioEnabled = useAbyssStore((s) => s.audioEnabled);
   const chapter = useAbyssStore((s) => s.chapter);
   const runProgress = useAbyssStore((s) => s.runProgress);
@@ -25,40 +24,45 @@ export function useMaxMusic() {
   const setAudioBlocked = useAbyssStore((s) => s.setAudioBlocked);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const startedRef = useRef(false);
 
-  // Smooth exponential volume curve: faint echo near Vecna -> full thunderous anthem at the white clouds!
   const getTargetVolume = () => {
-    if (!audioEnabled) return 0;
+    if (!audioEnabled || !isWorldReady) return 0;
     if (escaped) return 0.92;
     const proximityBoost = Math.pow(Math.max(0, Math.min(1, runProgress)), 1.25);
     const storyFloor =
       chapter === "waking"
-        ? 0.09
+        ? 0.1
         : chapter === "looking_up"
-        ? 0.14
+        ? 0.15
         : chapter === "vecna"
-        ? 0.18
+        ? 0.2
         : chapter === "music"
-        ? 0.34
+        ? 0.36
         : 0.22;
     return Math.min(1, Math.max(storyFloor, 0.18 + proximityBoost * 0.82));
   };
 
   useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-
     const audio = new Audio(CUSTOM_TRACK_URL);
     audio.loop = true;
-    audio.preload = "auto";
-    audio.volume = 0.12;
+    audio.preload = "metadata";
+    audio.volume = 0;
     audioRef.current = audio;
 
+    const stopImmediately = () => {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // ignore if already released
+      }
+    };
+
     const tryPlay = () => {
-      if (!audioRef.current) return;
-      if (!useAbyssStore.getState().audioEnabled) return;
-      audioRef.current
+      const state = useAbyssStore.getState();
+      if (!state.isWorldReady || !state.audioEnabled || document.hidden) return;
+      audio.volume = Math.max(0, Math.min(1, getTargetVolume()));
+      audio
         .play()
         .then(() => {
           setUsingCustomMp3(true);
@@ -69,42 +73,62 @@ export function useMaxMusic() {
         });
     };
 
-    tryPlay();
-
-    const onGesture = () => {
-      if (audioRef.current && audioRef.current.paused && useAbyssStore.getState().audioEnabled) {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        audio.pause();
+      } else {
         tryPlay();
       }
     };
 
+    const onGesture = () => {
+      if (audio.paused && useAbyssStore.getState().isWorldReady && useAbyssStore.getState().audioEnabled) {
+        tryPlay();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", stopImmediately);
+    window.addEventListener("beforeunload", stopImmediately);
     window.addEventListener("pointerdown", onGesture);
     window.addEventListener("keydown", onGesture);
 
     return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", stopImmediately);
+      window.removeEventListener("beforeunload", stopImmediately);
       window.removeEventListener("pointerdown", onGesture);
       window.removeEventListener("keydown", onGesture);
-      audio.pause();
+      stopImmediately();
+      audio.src = "";
+      audio.load();
       audioRef.current = null;
-      startedRef.current = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setUsingCustomMp3, setAudioBlocked]);
 
-  // Dynamically ramp loudness as Max gets closer to the white exit clouds
+  // Trigger playback & scale loudness dynamically once world is ready
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const target = getTargetVolume();
-    audio.volume = Math.max(0, Math.min(1, target));
-
-    if (!audioEnabled) {
+    if (!isWorldReady || !audioEnabled || document.hidden) {
       audio.pause();
-    } else if (audio.paused) {
+      return;
+    }
+
+    audio.volume = Math.max(0, Math.min(1, getTargetVolume()));
+    if (audio.paused) {
       audio
         .play()
-        .then(() => setAudioBlocked(false))
-        .catch(() => setAudioBlocked(true));
+        .then(() => {
+          setUsingCustomMp3(true);
+          setAudioBlocked(false);
+        })
+        .catch(() => {
+          setAudioBlocked(true);
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioEnabled, chapter, runProgress, escaped]);
+  }, [isWorldReady, audioEnabled, chapter, runProgress, escaped]);
 }
